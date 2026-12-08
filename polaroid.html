@@ -2,230 +2,195 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gerador Polaroid 3x3 - PDF e PNG</title>
+  <title>Gerador Polaroid 3x3</title>
   <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body { margin: 0; padding: 20px; background: #f0f2f5; color: #333; display: flex; flex-direction: column; align-items: center; }
-    h1 { font-size: 1.5rem; margin-bottom: 6px; color: #1a1a1a; text-align: center; }
-    p.sub { margin-top: 0; margin-bottom: 20px; color: #555; font-size: 0.95rem; text-align: center; }
-    
-    .toolbar {
-      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
-      background: #fff; padding: 15px 25px; border-radius: 10px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 20px;
-    }
-    button, .btn-upload {
-      background: #2563eb; color: #fff; border: none; padding: 10px 18px;
-      border-radius: 6px; font-size: 0.95rem; font-weight: 600; cursor: pointer;
-      transition: background 0.2s; display: inline-flex; align-items: center; gap: 6px;
-    }
-    button:hover, .btn-upload:hover { background: #1d4ed8; }
-    button.secondary { background: #4b5563; }
-    button.secondary:hover { background: #374151; }
-    button.success { background: #16a34a; }
-    button.success:hover { background: #15803d; }
-    button.pdf-btn { background: #dc2626; }
-    button.pdf-btn:hover { background: #b91c1c; }
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 20px; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; }
+    h1 { font-size: 22px; margin-bottom: 5px; color: #111; }
+    p { margin-top: 0; margin-bottom: 15px; color: #555; font-size: 14px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    button, .btn { background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 5px; font-size: 14px; font-weight: bold; cursor: pointer; }
+    button:hover, .btn:hover { background: #1d4ed8; }
+    .btn-clear { background: #4b5563; }
+    .btn-pdf { background: #dc2626; }
+    .btn-png { background: #16a34a; }
     input[type="file"] { display: none; }
-
-    /* Folha A4 Proporcional (210x297) */
-    .sheet {
-      width: 100%; max-width: 794px; aspect-ratio: 210 / 297;
-      background: #ffffff; box-shadow: 0 8px 25px rgba(0,0,0,0.15);
-      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-      border: 1px solid #d1d5db;
-    }
-
-    /* Cada célula Polaroid */
-    .cell {
-      border: 0.5px solid #cbd5e1;
-      padding: 6% 6% 18% 6%;
-      display: flex; flex-direction: column; position: relative; background: #fff;
-    }
-
-    /* Retângulo central da foto */
-    .photo-box {
-      width: 100%; height: 100%; background: #f8fafc;
-      border: 1px dashed #94a3b8; position: relative; overflow: hidden;
-      cursor: grab; display: flex; align-items: center; justify-content: center;
-    }
+    .sheet { width: 794px; height: 1123px; background: #fff; box-shadow: 0 5px 20px rgba(0,0,0,0.15); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); border: 1px solid #ccc; }
+    .cell { border: 1px solid #d1d5db; padding: 16px 16px 65px 16px; position: relative; background: #fff; }
+    .photo-box { width: 100%; height: 100%; background: #f8fafc; border: 1px dashed #94a3b8; position: relative; overflow: hidden; cursor: grab; display: flex; align-items: center; justify-content: center; }
     .photo-box.has-img { border: 1px solid #e2e8f0; }
-    .photo-box:active { cursor: grabbing; }
-
-    .photo-box img {
-      position: absolute; transform-origin: center center;
-      user-select: none; -webkit-user-drag: none; max-width: none;
-    }
-
-    .placeholder {
-      text-align: center; color: #64748b; font-size: 0.85rem; pointer-events: none; padding: 10px;
-    }
-
-    /* Controles flutuantes de cada foto */
-    .cell-controls {
-      position: absolute; bottom: 6px; left: 6%; right: 6%;
-      display: flex; justify-content: space-between; align-items: center;
-      opacity: 0; transition: opacity 0.2s; background: rgba(255,255,255,0.95);
-      padding: 3px 6px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,0.1);
-    }
-    .cell:hover .cell-controls { opacity: 1; }
-    .cell-controls button { padding: 3px 8px; font-size: 0.75rem; background: #334155; }
-    .cell-controls input[type="range"] { width: 75px; cursor: pointer; }
+    .photo-box img { position: absolute; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+    .placeholder { text-align: center; color: #64748b; font-size: 13px; pointer-events: none; }
+    .controls { position: absolute; bottom: 12px; left: 16px; right: 16px; display: none; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 4px 8px; border-radius: 4px; }
+    .cell:hover .controls { display: flex; }
+    .controls button { padding: 3px 8px; font-size: 12px; background: #334155; }
+    .controls input[type="range"] { width: 90px; }
   </style>
 </head>
 <body>
 
   <h1>Montagem Polaroid 3x3 Profissional</h1>
-  <p class="sub">Importe até 9 fotos, arraste para enquadrar no retângulo central e baixe em PDF ou PNG.</p>
+  <p>Importe até 9 fotos, arraste para enquadrar no retângulo central e baixe em PDF ou PNG.</p>
 
   <div class="toolbar">
-    <label class="btn-upload">
-      📁 Importar Fotos (até 9)
-      <input type="file" id="multiUpload" accept="image/*" multiple>
+    <label class="btn">
+      Importar Fotos (até 9)
+      <input type="file" id="multiInput" accept="image/*" multiple>
     </label>
-    <button class="secondary" onclick="resetAll()">🗑️ Limpar</button>
-    <button class="pdf-btn" onclick="downloadPDF()">📄 Baixar PDF (A4)</button>
-    <button class="success" onclick="downloadPNG()">🖼️ Baixar Imagem (PNG)</button>
+    <button class="btn-clear" onclick="clearAll()">Limpar Tudo</button>
+    <button class="btn-pdf" onclick="savePDF()">Baixar PDF (A4)</button>
+    <button class="btn-png" onclick="savePNG()">Baixar Imagem (PNG)</button>
   </div>
 
   <div class="sheet" id="sheet"></div>
 
   <script>
     const sheet = document.getElementById('sheet');
-    const cellsData = Array.from({ length: 9 }, () => ({
-      img: null, x: 0, y: 0, scale: 1, baseScale: 1
-    }));
+    const items = [];
 
     for (let i = 0; i < 9; i++) {
+      items.push({ img: null, x: 0, y: 0, zoom: 1, base: 1 });
+
       const cell = document.createElement('div');
       cell.className = 'cell';
-      cell.innerHTML = `
-        <div class="photo-box" id="box-${i}" onclick="triggerSingleUpload(${i})">
-          <span class="placeholder">+ Clique para<br>adicionar foto ${i + 1}</span>
-        </div>
-        <div class="cell-controls" id="ctrl-${i}" style="display:none;">
-          <input type="range" min="0.5" max="3" step="0.05" value="1" oninput="updateZoom(${i}, this.value)" title="Zoom">
-          <div>
-            <button onclick="changePhoto(${i})" title="Trocar foto">🔄</button>
-            <button onclick="removePhoto(${i})" title="Remover">✖</button>
-          </div>
-        </div>
-        <input type="file" id="file-${i}" accept="image/*" onchange="handleSingleFile(event, ${i})">
-      `;
+
+      const box = document.createElement('div');
+      box.className = 'photo-box';
+      box.id = 'box-' + i;
+      box.innerHTML = '<span class="placeholder">+ Clique para<br>adicionar foto ' + (i + 1) + '</span>';
+      box.onclick = function() {
+        if (!items[i].img) document.getElementById('file-' + i).click();
+      };
+
+      const ctrl = document.createElement('div');
+      ctrl.className = 'controls';
+      ctrl.id = 'ctrl-' + i;
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0.5';
+      slider.max = '3';
+      slider.step = '0.05';
+      slider.value = '1';
+      slider.oninput = function() {
+        items[i].zoom = parseFloat(this.value);
+        updateImg(i);
+      };
+
+      const btnWrap = document.createElement('div');
+      const btnChange = document.createElement('button');
+      btnChange.textContent = 'Trocar';
+      btnChange.onclick = function() { document.getElementById('file-' + i).click(); };
+
+      const btnDel = document.createElement('button');
+      btnDel.textContent = 'X';
+      btnDel.style.marginLeft = '4px';
+      btnDel.onclick = function() { removeImg(i); };
+
+      btnWrap.appendChild(btnChange);
+      btnWrap.appendChild(btnDel);
+      ctrl.appendChild(slider);
+      ctrl.appendChild(btnWrap);
+
+      const fileIn = document.createElement('input');
+      fileIn.type = 'file';
+      fileIn.id = 'file-' + i;
+      fileIn.accept = 'image/*';
+      fileIn.onchange = function(e) {
+        if (e.target.files[0]) {
+          loadFile(e.target.files[0], i);
+          e.target.value = '';
+        }
+      };
+
+      cell.appendChild(box);
+      cell.appendChild(ctrl);
+      cell.appendChild(fileIn);
       sheet.appendChild(cell);
-      setupDrag(i);
+
+      enableDrag(box, i);
     }
 
-    function triggerSingleUpload(index) {
-      if (!cellsData[index].img) document.getElementById(`file-${index}`).click();
-    }
-
-    function changePhoto(index) {
-      document.getElementById(`file-${index}`).click();
-    }
-
-    document.getElementById('multiUpload').addEventListener('change', (e) => {
+    document.getElementById('multiInput').onchange = function(e) {
       const files = Array.from(e.target.files).slice(0, 9);
-      let slot = 0;
-      files.forEach(file => {
-        while (slot < 9 && cellsData[slot].img !== null) slot++;
-        if (slot < 9) {
-          loadImageToSlot(file, slot);
-          slot++;
+      let idx = 0;
+      files.forEach(function(file) {
+        while (idx < 9 && items[idx].img !== null) idx++;
+        if (idx < 9) {
+          loadFile(file, idx);
+          idx++;
         }
       });
       e.target.value = '';
-    });
+    };
 
-    function handleSingleFile(e, index) {
-      if (e.target.files[0]) {
-        loadImageToSlot(e.target.files[0], index);
-        e.target.value = '';
-      }
-    }
-
-    function loadImageToSlot(file, index) {
+    function loadFile(file, i) {
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = function(ev) {
         const img = new Image();
-        img.onload = () => {
-          const box = document.getElementById(`box-${index}`);
+        img.onload = function() {
+          const box = document.getElementById('box-' + i);
           const scaleX = box.clientWidth / img.width;
           const scaleY = box.clientHeight / img.height;
-          const baseScale = Math.max(scaleX, scaleY);
+          const base = Math.max(scaleX, scaleY);
 
-          cellsData[index] = { img, x: 0, y: 0, scale: 1, baseScale };
-
+          items[i] = { img: img, x: 0, y: 0, zoom: 1, base: base };
           box.innerHTML = '';
           box.classList.add('has-img');
-          box.onclick = null;
-          img.id = `img-${index}`;
+          img.id = 'img-' + i;
           box.appendChild(img);
 
-          document.getElementById(`ctrl-${index}`).style.display = 'flex';
-          document.querySelector(`#ctrl-${index} input`).value = 1;
-          applyTransform(index);
+          const ctrl = document.getElementById('ctrl-' + i);
+          ctrl.style.display = '';
+          ctrl.querySelector('input').value = '1';
+          updateImg(i);
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function applyTransform(index) {
-      const data = cellsData[index];
-      const imgEl = document.getElementById(`img-${index}`);
-      if (!imgEl || !data.img) return;
-      const finalScale = data.baseScale * data.scale;
-      imgEl.style.transform = `translate(${data.x}px, ${data.y}px) scale(${finalScale})`;
+    function updateImg(i) {
+      const data = items[i];
+      const el = document.getElementById('img-' + i);
+      if (!el || !data.img) return;
+      const s = data.base * data.zoom;
+      el.style.transform = 'translate(' + data.x + 'px, ' + data.y + 'px) scale(' + s + ')';
     }
 
-    function updateZoom(index, val) {
-      cellsData[index].scale = parseFloat(val);
-      applyTransform(index);
-    }
-
-    function removePhoto(index) {
-      cellsData[index] = { img: null, x: 0, y: 0, scale: 1, baseScale: 1 };
-      const box = document.getElementById(`box-${index}`);
+    function removeImg(i) {
+      items[i] = { img: null, x: 0, y: 0, zoom: 1, base: 1 };
+      const box = document.getElementById('box-' + i);
       box.classList.remove('has-img');
-      box.innerHTML = `<span class="placeholder">+ Clique para<br>adicionar foto ${index + 1}</span>`;
-      box.onclick = () => triggerSingleUpload(index);
-      document.getElementById(`ctrl-${index}`).style.display = 'none';
+      box.innerHTML = '<span class="placeholder">+ Clique para<br>adicionar foto ' + (i + 1) + '</span>';
+      document.getElementById('ctrl-' + i).style.display = 'none';
     }
 
-    function resetAll() {
-      for (let i = 0; i < 9; i++) removePhoto(i);
+    function clearAll() {
+      for (let i = 0; i < 9; i++) removeImg(i);
     }
 
-    function setupDrag(index) {
-      const box = document.getElementById(`box-${index}`);
-      let isDragging = false, startX, startY;
-
-      const onDown = (e) => {
-        if (!cellsData[index].img) return;
-        isDragging = true;
-        startX = e.clientX - cellsData[index].x;
-        startY = e.clientY - cellsData[index].y;
+    function enableDrag(box, i) {
+      let dragging = false, sx = 0, sy = 0;
+      box.onmousedown = function(e) {
+        if (!items[i].img) return;
+        dragging = true;
+        sx = e.clientX - items[i].x;
+        sy = e.clientY - items[i].y;
       };
-
-      const onMove = (e) => {
-        if (!isDragging) return;
+      window.addEventListener('mousemove', function(e) {
+        if (!dragging) return;
         e.preventDefault();
-        cellsData[index].x = e.clientX - startX;
-        cellsData[index].y = e.clientY - startY;
-        applyTransform(index);
-      };
-
-      const onUp = () => { isDragging = false; };
-
-      box.addEventListener('mousedown', onDown);
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
+        items[i].x = e.clientX - sx;
+        items[i].y = e.clientY - sy;
+        updateImg(i);
+      });
+      window.addEventListener('mouseup', function() {
+        dragging = false;
+      });
     }
 
-    // Gera o Canvas A4 em alta resolução (2480 x 3508 px - 300 DPI)
-    function renderSheetCanvas() {
+    function buildCanvas() {
       const canvas = document.createElement('canvas');
       const W = 2480, H = 3508;
       canvas.width = W;
@@ -237,6 +202,7 @@
 
       const cellW = W / 3;
       const cellH = H / 3;
+      const ratio = W / 794;
 
       for (let i = 0; i < 9; i++) {
         const col = i % 3;
@@ -248,28 +214,69 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(cx, cy, cellW, cellH);
 
-        const padSide = cellW * 0.06;
-        const padTop = cellH * 0.06;
-        const padBottom = cellH * 0.18;
+        const padSide = 16 * ratio;
+        const padTop = 16 * ratio;
+        const padBottom = 65 * ratio;
 
-        const rectX = cx + padSide;
-        const rectY = cy + padTop;
-        const rectW = cellW - padSide * 2;
-        const rectH = cellH - padTop - padBottom;
+        const rx = cx + padSide;
+        const ry = cy + padTop;
+        const rw = cellW - padSide * 2;
+        const rh = cellH - padTop - padBottom;
 
-        const data = cellsData[i];
+        const data = items[i];
         if (data.img) {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(rectX, rectY, rectW, rectH);
+          ctx.rect(rx, ry, rw, rh);
           ctx.clip();
 
-          const screenBox = document.getElementById(`box-${i}`);
-          const ratio = rectW / screenBox.clientWidth;
+          const dw = data.img.width * data.base * data.zoom * ratio;
+          const dh = data.img.height * data.base * data.zoom * ratio;
+          const centerX = rx + rw / 2 + (data.x * ratio);
+          const centerY = ry + rh / 2 + (data.y * ratio);
 
-          const drawW = data.img.width * data.baseScale * data.scale * ratio;
-          const drawH = data.img.height * data.baseScale * data.scale * ratio;
+          ctx.drawImage(data.img, centerX - dw / 2, centerY - dh / 2, dw, dh);
+          ctx.restore();
+        }
+      }
+      return canvas;
+    }
 
-          const centerX = rectX + rectW / 2 + (data.x * ratio);
-          const centerY = rectY + rectH / 2 + (data.y * ratio);
+    function savePNG() {
+      const canvas = buildCanvas();
+      const link = document.createElement('a');
+      link.download = 'grade-polaroid-3x3.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
 
+    function savePDF() {
+      const canvas = buildCanvas();
+      const jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const b64 = jpgUrl.split(',')[1];
+      const bin = atob(b64);
+      const imgBytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i);
+
+      const enc = new TextEncoder();
+      const parts = [];
+      const offsets = [];
+      let pos = 0;
+
+      function writeStr(s) {
+        const b = enc.encode(s);
+        parts.push(b);
+        pos += b.length;
+      }
+
+      function writeBin(b) {
+        parts.push(b);
+        pos += b.length;
+      }
+
+      writeStr('%PDF-1.4\n');
+      offsets.push(pos);
+      writeStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+      offsets.push(pos);
+      writeStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+      offsets.push(pos);
