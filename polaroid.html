@@ -63,7 +63,8 @@
     background: #f1f5f9;
     position: relative; overflow: hidden;
     cursor: grab;
-    border: 1px solid #e2e8f0;
+    /* LINHA ULTRAFINa CINZA PARA RECORTE */
+    border: 0.5px solid #9ca3af;
   }
   .photo-box:active { cursor: grabbing; }
   /* Retângulo vermelho de guia (some no print/PDF) */
@@ -117,6 +118,8 @@
     .sheet { width: 210mm; height: 297mm; box-shadow: none; border: none; }
     .photo-box::after { display: none !important; }
     .polaroid { box-shadow: none; }
+    /* Mantém a linha ultrafina cinza no print */
+    .photo-box { border: 0.5px solid #9ca3af !important; }
   }
 </style>
 </head>
@@ -137,7 +140,7 @@
   </div>
 </div>
 
-<div class="hint">Arraste a foto para enquadrar • Use o slider para zoom • Botões: Trocar / Girar 90° / X (remover)</div>
+<div class="hint">Arraste a foto para enquadrar • Use o slider para zoom • Botões: Trocar / Girar 90° / X (remover) • Linha cinza = guia de recorte</div>
 
 <div class="sheet" id="sheet"></div>
 
@@ -242,11 +245,9 @@ function updateTransform(i) {
   const el = document.getElementById('img-' + i);
   if (!el || !d.img) return;
 
-  // Quando rot 90/270, dimensões efetivas trocam
   const rot = d.rot % 360;
   const swap = (rot === 90 || rot === 270);
 
-  // Recalcula base conforme rotação para manter proporção e cobrir a caixa
   const box = document.getElementById('box-' + i);
   const rect = box.getBoundingClientRect();
   const w = swap ? d.img.height : d.img.width;
@@ -340,8 +341,6 @@ async function generatePDF() {
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
 
-  // A4 300 DPI = 2480 x 3508
-  const DPI = 300;
   const MM_W = 210, MM_H = 297;
   const W = 2480, H = 3508;
 
@@ -353,15 +352,12 @@ async function generatePDF() {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  // Dimensões da célula e moldura (proporcionais ao CSS: 794x1123)
   const cellW = W / 3;
   const cellH = H / 3;
   const ratio = W / 794;
 
-  // Padding da célula (10px CSS)
   const cellPad = 10 * ratio;
 
-  // Polaroid: padding 6% da largura da célula em cima/lados, base 18% altura
   const polaroidW = cellW - cellPad * 2;
   const polaroidH = cellH - cellPad * 2;
   const padSide = polaroidW * 0.06;
@@ -379,14 +375,12 @@ async function generatePDF() {
     const cellX = col * cellW;
     const cellY = row * cellH;
 
-    // Moldura branca da polaroid
     const polX = cellX + cellPad;
     const polY = cellY + cellPad;
 
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(polX, polY, polaroidW, polaroidH);
 
-    // Sombra sutil
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,0.10)';
     ctx.shadowBlur = 8 * ratio;
@@ -396,7 +390,6 @@ async function generatePDF() {
     ctx.strokeRect(polX, polY, polaroidW, polaroidH);
     ctx.restore();
 
-    // Área da foto
     const photoX = polX + padSide;
     const photoY = polY + padTop;
 
@@ -406,10 +399,8 @@ async function generatePDF() {
     ctx.clip();
 
     if (d.img) {
-      // Reproduz a mesma transformação da tela, mas em coordenadas do canvas
-      // Escala entre CSS e canvas do PDF
       const cssBox = document.getElementById('box-' + i).getBoundingClientRect();
-      const scaleCanvas = photoW / cssBox.width; // px canvas por px CSS
+      const scaleCanvas = photoW / cssBox.width;
 
       const rot = d.rot % 360;
       const swap = (rot === 90 || rot === 270);
@@ -420,18 +411,16 @@ async function generatePDF() {
 
       ctx.translate(photoX + photoW / 2, photoY + photoH / 2);
       ctx.rotate((d.rot * Math.PI) / 180);
-      // Aplica x/y do CSS convertidos para canvas
       ctx.translate(d.x * scaleCanvas, d.y * scaleCanvas);
       ctx.scale(s * scaleCanvas, s * scaleCanvas);
 
-      // Desenha imagem centralizada
       ctx.drawImage(d.img, -d.img.width / 2, -d.img.height / 2);
     }
     ctx.restore();
 
-    // Borda sutil da área da foto (como no CSS)
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1 * ratio;
+    // LINHA ULTRAFINa CINZA PARA RECORTE (no PDF)
+    ctx.strokeStyle = '#9ca3af';
+    ctx.lineWidth = Math.max(1, 0.5 * ratio);
     ctx.strokeRect(photoX, photoY, photoW, photoH);
   }
 
@@ -440,7 +429,6 @@ async function generatePDF() {
   pdf.save('polaroid-3x3-a4.pdf');
 }
 
-/* Recalcula base ao redimensionar */
 window.addEventListener('resize', () => {
   for (let i = 0; i < MAX; i++) if (items[i].img) updateTransform(i);
 });
