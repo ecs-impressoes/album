@@ -2,44 +2,104 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Gerador Polaroid 3x3</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador Polaroid 3x3 - A4 & PDF</title>
   <style>
-    * { box-sizing: border-box; font-family: Arial, sans-serif; }
-    body { margin: 0; padding: 20px; background: #f0f2f5; display: flex; flex-direction: column; align-items: center; }
-    h1 { font-size: 22px; margin-bottom: 5px; color: #111; }
-    p { margin-top: 0; margin-bottom: 15px; color: #555; font-size: 14px; }
-    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
-    button, .btn { background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 5px; font-size: 14px; font-weight: bold; cursor: pointer; }
-    button:hover, .btn:hover { background: #1d4ed8; }
-    .btn-clear { background: #4b5563; }
-    .btn-pdf { background: #dc2626; }
-    .btn-png { background: #16a34a; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 24px 16px; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; align-items: center; }
+
+    .header-bar {
+      width: 100%; max-width: 820px; background: #ffffff; padding: 16px 24px;
+      border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 24px;
+    }
+    .title-group h1 { margin: 0; font-size: 1.25rem; color: #111827; }
+    .title-group p { margin: 4px 0 0; font-size: 0.85rem; color: #6b7280; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn {
+      border: none; border-radius: 999px; padding: 10px 20px; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;
+    }
+    .btn-upload { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .btn-upload:hover { background: #dbeafe; }
+    .btn-clear { background: #f3f4f6; color: #4b5563; }
+    .btn-clear:hover { background: #e5e7eb; }
+    .btn-pdf { background: #dc2626; color: #ffffff; }
+    .btn-pdf:hover { background: #b91c1c; }
+    .btn-print { background: #1d4ed8; color: #ffffff; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.3); }
+    .btn-print:hover { background: #1e40af; }
     input[type="file"] { display: none; }
-    .sheet { width: 794px; height: 1123px; background: #fff; box-shadow: 0 5px 20px rgba(0,0,0,0.15); display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); border: 1px solid #ccc; }
-    .cell { border: 1px solid #d1d5db; padding: 16px 16px 65px 16px; position: relative; background: #fff; }
-    .photo-box { width: 100%; height: 100%; background: #f8fafc; border: 1px dashed #94a3b8; position: relative; overflow: hidden; cursor: grab; display: flex; align-items: center; justify-content: center; }
-    .photo-box.has-img { border: 1px solid #e2e8f0; }
+
+    /* Folha A4 Proporcional (210mm x 297mm) */
+    .sheet {
+      width: 794px; height: 1123px; background: #ffffff;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      border: 1px solid #d1d5db;
+    }
+
+    .cell {
+      border: 0.5px solid #cbd5e1;
+      padding: 18px 18px 68px 18px;
+      position: relative; background: #ffffff;
+    }
+
+    .photo-box {
+      width: 100%; height: 100%; background: #f8fafc;
+      border: 1.5px dashed #cbd5e1; border-radius: 4px;
+      position: relative; overflow: hidden; cursor: grab;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .photo-box.has-img { border: 1px solid #e2e8f0; border-radius: 0; }
+    .photo-box:active { cursor: grabbing; }
     .photo-box img { position: absolute; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
-    .placeholder { text-align: center; color: #64748b; font-size: 13px; pointer-events: none; }
-    .controls { position: absolute; bottom: 12px; left: 16px; right: 16px; display: none; justify-content: space-between; align-items: center; background: #f1f5f9; padding: 4px 8px; border-radius: 4px; }
+
+    .placeholder { text-align: center; color: #94a3b8; font-size: 0.85rem; pointer-events: none; line-height: 1.4; }
+
+    .controls {
+      position: absolute; bottom: 14px; left: 18px; right: 18px;
+      display: none; justify-content: space-between; align-items: center;
+      background: #f8fafc; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 8px;
+    }
     .cell:hover .controls { display: flex; }
-    .controls button { padding: 3px 8px; font-size: 12px; background: #334155; }
-    .controls input[type="range"] { width: 90px; }
+    .controls input[type="range"] { width: 95px; cursor: pointer; accent-color: #1d4ed8; }
+    .controls button {
+      border: none; background: #e2e8f0; color: #334155; border-radius: 4px;
+      padding: 3px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .controls button:hover { background: #cbd5e1; }
+
+    /* Regras de Impressão A4 Direta */
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #ffffff; padding: 0; margin: 0; }
+      .header-bar, .controls, .placeholder { display: none !important; }
+      .sheet {
+        width: 210mm; height: 297mm; box-shadow: none; border: none;
+        page-break-after: avoid; break-after: avoid;
+      }
+      .photo-box { border: none !important; background: #ffffff !important; }
+    }
   </style>
 </head>
 <body>
 
-  <h1>Montagem Polaroid 3x3 Profissional</h1>
-  <p>Importe até 9 fotos, arraste para enquadrar no retângulo central e baixe em PDF ou PNG.</p>
-
-  <div class="toolbar">
-    <label class="btn">
-      Importar Fotos (até 9)
-      <input type="file" id="multiInput" accept="image/*" multiple>
-    </label>
-    <button class="btn-clear" onclick="clearAll()">Limpar Tudo</button>
-    <button class="btn-pdf" onclick="savePDF()">Baixar PDF (A4)</button>
-    <button class="btn-png" onclick="savePNG()">Baixar Imagem (PNG)</button>
+  <div class="header-bar">
+    <div class="title-group">
+      <h1>Grade Polaroid 3x3 (A4)</h1>
+      <p>Importe até 9 fotos, arraste para enquadrar e gere o PDF ou imprima.</p>
+    </div>
+    <div class="actions">
+      <label class="btn btn-upload">
+        + Importar Fotos
+        <input type="file" id="multiInput" accept="image/*" multiple>
+      </label>
+      <button class="btn btn-clear" onclick="clearAll()">Limpar</button>
+      <button class="btn btn-pdf" onclick="generatePDF()">Baixar PDF</button>
+      <button class="btn btn-print" onclick="window.print()">🖨️ Imprimir A4</button>
+    </div>
   </div>
 
   <div class="sheet" id="sheet"></div>
@@ -57,7 +117,7 @@
       const box = document.createElement('div');
       box.className = 'photo-box';
       box.id = 'box-' + i;
-      box.innerHTML = '<span class="placeholder">+ Clique para<br>adicionar foto ' + (i + 1) + '</span>';
+      box.innerHTML = '<span class="placeholder">+ Adicionar<br>Foto ' + (i + 1) + '</span>';
       box.onclick = function() {
         if (!items[i].img) document.getElementById('file-' + i).click();
       };
@@ -74,57 +134,56 @@
       slider.value = '1';
       slider.oninput = function() {
         items[i].zoom = parseFloat(this.value);
-        updateImg(i);
+        updateTransform(i);
       };
 
-      const btnWrap = document.createElement('div');
-      const btnChange = document.createElement('button');
-      btnChange.textContent = 'Trocar';
-      btnChange.onclick = function() { document.getElementById('file-' + i).click(); };
+      const btnGroup = document.createElement('div');
+      const btnSwap = document.createElement('button');
+      btnSwap.textContent = 'Trocar';
+      btnSwap.onclick = function() { document.getElementById('file-' + i).click(); };
 
       const btnDel = document.createElement('button');
       btnDel.textContent = 'X';
       btnDel.style.marginLeft = '4px';
-      btnDel.onclick = function() { removeImg(i); };
+      btnDel.onclick = function() { removePhoto(i); };
 
-      btnWrap.appendChild(btnChange);
-      btnWrap.appendChild(btnDel);
+      btnGroup.appendChild(btnSwap);
+      btnGroup.appendChild(btnDel);
       ctrl.appendChild(slider);
-      ctrl.appendChild(btnWrap);
+      ctrl.appendChild(btnGroup);
 
-      const fileIn = document.createElement('input');
-      fileIn.type = 'file';
-      fileIn.id = 'file-' + i;
-      fileIn.accept = 'image/*';
-      fileIn.onchange = function(e) {
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.id = 'file-' + i;
+      fileInput.accept = 'image/*';
+      fileInput.onchange = function(e) {
         if (e.target.files[0]) {
-          loadFile(e.target.files[0], i);
+          loadPhoto(e.target.files[0], i);
           e.target.value = '';
         }
       };
 
       cell.appendChild(box);
       cell.appendChild(ctrl);
-      cell.appendChild(fileIn);
+      cell.appendChild(fileInput);
       sheet.appendChild(cell);
-
-      enableDrag(box, i);
+      setupDrag(box, i);
     }
 
     document.getElementById('multiInput').onchange = function(e) {
       const files = Array.from(e.target.files).slice(0, 9);
-      let idx = 0;
+      let slot = 0;
       files.forEach(function(file) {
-        while (idx < 9 && items[idx].img !== null) idx++;
-        if (idx < 9) {
-          loadFile(file, idx);
-          idx++;
+        while (slot < 9 && items[slot].img !== null) slot++;
+        if (slot < 9) {
+          loadPhoto(file, slot);
+          slot++;
         }
       });
       e.target.value = '';
     };
 
-    function loadFile(file, i) {
+    function loadPhoto(file, i) {
       const reader = new FileReader();
       reader.onload = function(ev) {
         const img = new Image();
@@ -143,14 +202,14 @@
           const ctrl = document.getElementById('ctrl-' + i);
           ctrl.style.display = '';
           ctrl.querySelector('input').value = '1';
-          updateImg(i);
+          updateTransform(i);
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function updateImg(i) {
+    function updateTransform(i) {
       const data = items[i];
       const el = document.getElementById('img-' + i);
       if (!el || !data.img) return;
@@ -158,19 +217,19 @@
       el.style.transform = 'translate(' + data.x + 'px, ' + data.y + 'px) scale(' + s + ')';
     }
 
-    function removeImg(i) {
+    function removePhoto(i) {
       items[i] = { img: null, x: 0, y: 0, zoom: 1, base: 1 };
       const box = document.getElementById('box-' + i);
       box.classList.remove('has-img');
-      box.innerHTML = '<span class="placeholder">+ Clique para<br>adicionar foto ' + (i + 1) + '</span>';
+      box.innerHTML = '<span class="placeholder">+ Adicionar<br>Foto ' + (i + 1) + '</span>';
       document.getElementById('ctrl-' + i).style.display = 'none';
     }
 
     function clearAll() {
-      for (let i = 0; i < 9; i++) removeImg(i);
+      for (let i = 0; i < 9; i++) removePhoto(i);
     }
 
-    function enableDrag(box, i) {
+    function setupDrag(box, i) {
       let dragging = false, sx = 0, sy = 0;
       box.onmousedown = function(e) {
         if (!items[i].img) return;
@@ -183,14 +242,13 @@
         e.preventDefault();
         items[i].x = e.clientX - sx;
         items[i].y = e.clientY - sy;
-        updateImg(i);
+        updateTransform(i);
       });
-      window.addEventListener('mouseup', function() {
-        dragging = false;
-      });
+      window.addEventListener('mouseup', function() { dragging = false; });
     }
 
-    function buildCanvas() {
+    // Constrói PDF A4 300 DPI em memória e baixa direto
+    function generatePDF() {
       const canvas = document.createElement('canvas');
       const W = 2480, H = 3508;
       canvas.width = W;
@@ -214,69 +272,8 @@
         ctx.lineWidth = 2;
         ctx.strokeRect(cx, cy, cellW, cellH);
 
-        const padSide = 16 * ratio;
-        const padTop = 16 * ratio;
-        const padBottom = 65 * ratio;
+        const padSide = 18 * ratio;
+        const padTop = 18 * ratio;
+        const padBottom = 68 * ratio;
 
         const rx = cx + padSide;
-        const ry = cy + padTop;
-        const rw = cellW - padSide * 2;
-        const rh = cellH - padTop - padBottom;
-
-        const data = items[i];
-        if (data.img) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(rx, ry, rw, rh);
-          ctx.clip();
-
-          const dw = data.img.width * data.base * data.zoom * ratio;
-          const dh = data.img.height * data.base * data.zoom * ratio;
-          const centerX = rx + rw / 2 + (data.x * ratio);
-          const centerY = ry + rh / 2 + (data.y * ratio);
-
-          ctx.drawImage(data.img, centerX - dw / 2, centerY - dh / 2, dw, dh);
-          ctx.restore();
-        }
-      }
-      return canvas;
-    }
-
-    function savePNG() {
-      const canvas = buildCanvas();
-      const link = document.createElement('a');
-      link.download = 'grade-polaroid-3x3.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    }
-
-    function savePDF() {
-      const canvas = buildCanvas();
-      const jpgUrl = canvas.toDataURL('image/jpeg', 0.92);
-      const b64 = jpgUrl.split(',')[1];
-      const bin = atob(b64);
-      const imgBytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i);
-
-      const enc = new TextEncoder();
-      const parts = [];
-      const offsets = [];
-      let pos = 0;
-
-      function writeStr(s) {
-        const b = enc.encode(s);
-        parts.push(b);
-        pos += b.length;
-      }
-
-      function writeBin(b) {
-        parts.push(b);
-        pos += b.length;
-      }
-
-      writeStr('%PDF-1.4\n');
-      offsets.push(pos);
-      writeStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
-      offsets.push(pos);
-      writeStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
-      offsets.push(pos);
