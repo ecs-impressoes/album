@@ -63,8 +63,10 @@
     background: #f1f5f9;
     position: relative; overflow: hidden;
     cursor: grab;
-    /* LINHA ULTRAFINa CINZA PARA RECORTE */
-    border: 0.5px solid #9ca3af;
+    /* LINHA ULTRAFINa CINZA PARA RECORTE — visível na tela E na impressão */
+    border: 0.75px solid #9ca3af;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .photo-box:active { cursor: grabbing; }
   /* Retângulo vermelho de guia (some no print/PDF) */
@@ -116,10 +118,14 @@
     body { background: #fff; padding: 0; margin: 0; }
     .header-bar, .hint, .controls { display: none !important; }
     .sheet { width: 210mm; height: 297mm; box-shadow: none; border: none; }
-    .photo-box::after { display: none !important; }
+    .photo-box::after { display: none !important; } /* esconde só o vermelho tracejado */
     .polaroid { box-shadow: none; }
-    /* Mantém a linha ultrafina cinza no print */
-    .photo-box { border: 0.5px solid #9ca3af !important; }
+    /* LINHA CINZA DE CORTE VISÍVEL NA IMPRESSÃO */
+    .photo-box {
+      border: 0.75px solid #9ca3af !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
   }
 </style>
 </head>
@@ -140,7 +146,7 @@
   </div>
 </div>
 
-<div class="hint">Arraste a foto para enquadrar • Use o slider para zoom • Botões: Trocar / Girar 90° / X (remover) • Linha cinza = guia de recorte</div>
+<div class="hint">Arraste a foto para enquadrar • Use o slider para zoom • Botões: Trocar / Girar 90° / X (remover) • Linha cinza = guia de corte (sai na impressão)</div>
 
 <div class="sheet" id="sheet"></div>
 
@@ -418,9 +424,9 @@ async function generatePDF() {
     }
     ctx.restore();
 
-    // LINHA ULTRAFINa CINZA PARA RECORTE (no PDF)
+    // LINHA CINZA DE CORTE — presente no PDF (impressão)
     ctx.strokeStyle = '#9ca3af';
-    ctx.lineWidth = Math.max(1, 0.5 * ratio);
+    ctx.lineWidth = Math.max(1.5, 0.75 * ratio); // espessura mínima visível na impressão
     ctx.strokeRect(photoX, photoY, photoW, photoH);
   }
 
