@@ -57,13 +57,43 @@
     display: flex; flex-direction: column;
     padding: 6% 6% 0 6%;
     position: relative;
+    /* marcas de corte externas (canvas pseudo-element) */
   }
+  /* MARCAS DE CORTE (cruzetas nos 4 cantos da polaroid) */
+  .polaroid::before,
+  .polaroid::after {
+    content: ''; position: absolute; inset: -6px;
+    pointer-events: none; z-index: 8;
+    background:
+      /* canto superior esquerdo */
+      linear-gradient(#6b7280, #6b7280) 0 0 / 12px 1px no-repeat,
+      linear-gradient(#6b7280, #6b7280) 0 0 / 1px 12px no-repeat,
+      /* canto superior direito */
+      linear-gradient(#6b7280, #6b7280) 100% 0 / 12px 1px no-repeat,
+      linear-gradient(#6b7280, #6b7280) 100% 0 / 1px 12px no-repeat,
+      /* canto inferior esquerdo */
+      linear-gradient(#6b7280, #6b7280) 0 100% / 12px 1px no-repeat,
+      linear-gradient(#6b7280, #6b7280) 0 100% / 1px 12px no-repeat,
+      /* canto inferior direito */
+      linear-gradient(#6b7280, #6b7280) 100% 100% / 12px 1px no-repeat,
+      linear-gradient(#6b7280, #6b7280) 100% 100% / 1px 12px no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .polaroid::after {
+    /* linha tracejada fina ao redor da polaroid (guia de corte) */
+    inset: -6px;
+    background: none;
+    border: 0.75px dashed #9ca3af;
+    opacity: 0.7;
+  }
+
   .photo-box {
     width: 100%; flex: 1 1 auto;
     background: #f1f5f9;
     position: relative; overflow: hidden;
     cursor: grab;
-    /* LINHA ULTRAFINa CINZA PARA RECORTE — visível na tela E na impressão */
+    /* linha ultrafina cinza interna (guia de recorte da foto) */
     border: 0.75px solid #9ca3af;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -120,9 +150,15 @@
     .sheet { width: 210mm; height: 297mm; box-shadow: none; border: none; }
     .photo-box::after { display: none !important; } /* esconde só o vermelho tracejado */
     .polaroid { box-shadow: none; }
-    /* LINHA CINZA DE CORTE VISÍVEL NA IMPRESSÃO */
+    /* LINHA CINZA DE CORTE INTERNA VISÍVEL NA IMPRESSÃO */
     .photo-box {
       border: 0.75px solid #9ca3af !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    /* MARCAS DE CORTE EXTERNAS VISÍVEIS NA IMPRESSÃO */
+    .polaroid::before,
+    .polaroid::after {
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
     }
@@ -134,7 +170,7 @@
 <div class="header-bar">
   <div class="title-group">
     <h1>📸 Gerador Polaroid 3x3 (A4)</h1>
-    <p>Importe fotos, ajuste dentro do retângulo vermelho e gere PDF/impressão realista.</p>
+    <p>Importe fotos, ajuste dentro do retângulo vermelho e gere PDF/impressão com marcas de corte.</p>
   </div>
   <div class="actions">
     <label class="btn btn-upload">+ Importar Fotos
@@ -146,7 +182,7 @@
   </div>
 </div>
 
-<div class="hint">Arraste a foto para enquadrar • Use o slider para zoom • Botões: Trocar / Girar 90° / X (remover) • Linha cinza = guia de corte (sai na impressão)</div>
+<div class="hint">Arraste a foto para enquadrar • Slider = zoom • Botões: Trocar / Girar 90° / X • Marcas de corte saem na impressão</div>
 
 <div class="sheet" id="sheet"></div>
 
@@ -342,6 +378,27 @@ function setupTouch(box, i) {
   function dist(a, b) { return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); }
 }
 
+/* ---------- Marcas de corte no canvas do PDF ---------- */
+function drawCropMarks(ctx, x, y, w, h, len, gap) {
+  // len = comprimento da marca, gap = afastamento para fora
+  ctx.strokeStyle = '#6b7280';
+  ctx.lineWidth = 2; // px no canvas 300dpi
+  ctx.beginPath();
+  // topo-esquerdo
+  ctx.moveTo(x - gap, y - gap); ctx.lineTo(x - gap + len, y - gap);
+  ctx.moveTo(x - gap, y - gap); ctx.lineTo(x - gap, y - gap + len);
+  // topo-direito
+  ctx.moveTo(x + w + gap, y - gap); ctx.lineTo(x + w + gap - len, y - gap);
+  ctx.moveTo(x + w + gap, y - gap); ctx.lineTo(x + w + gap, y - gap + len);
+  // baixo-esquerdo
+  ctx.moveTo(x - gap, y + h + gap); ctx.lineTo(x - gap + len, y + h + gap);
+  ctx.moveTo(x - gap, y + h + gap); ctx.lineTo(x - gap, y + h + gap - len);
+  // baixo-direito
+  ctx.moveTo(x + w + gap, y + h + gap); ctx.lineTo(x + w + gap - len, y + h + gap);
+  ctx.moveTo(x + w + gap, y + h + gap); ctx.lineTo(x + w + gap, y + h + gap - len);
+  ctx.stroke();
+}
+
 /* ---------- PDF A4 300 DPI ---------- */
 async function generatePDF() {
   const { jsPDF } = window.jspdf;
@@ -373,6 +430,10 @@ async function generatePDF() {
   const photoW = polaroidW - padSide * 2;
   const photoH = polaroidH - padTop - padBottom;
 
+  // parâmetros das marcas de corte (em px do canvas)
+  const cropLen = 22 * ratio;   // comprimento da marca
+  const cropGap = 10 * ratio;   // distância para fora da moldura
+
   for (let i = 0; i < MAX; i++) {
     const d = items[i];
     const col = i % 3;
@@ -384,6 +445,7 @@ async function generatePDF() {
     const polX = cellX + cellPad;
     const polY = cellY + cellPad;
 
+    // fundo branco da polaroid
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(polX, polY, polaroidW, polaroidH);
 
@@ -399,6 +461,7 @@ async function generatePDF() {
     const photoX = polX + padSide;
     const photoY = polY + padTop;
 
+    // clip da área da foto
     ctx.save();
     ctx.beginPath();
     ctx.rect(photoX, photoY, photoW, photoH);
@@ -424,10 +487,13 @@ async function generatePDF() {
     }
     ctx.restore();
 
-    // LINHA CINZA DE CORTE — presente no PDF (impressão)
+    // linha cinza interna da área da foto
     ctx.strokeStyle = '#9ca3af';
-    ctx.lineWidth = Math.max(1.5, 0.75 * ratio); // espessura mínima visível na impressão
+    ctx.lineWidth = Math.max(1.5, 0.75 * ratio);
     ctx.strokeRect(photoX, photoY, photoW, photoH);
+
+    // MARCAS DE CORTE externas ao redor da polaroid
+    drawCropMarks(ctx, polX, polY, polaroidW, polaroidH, cropLen, cropGap);
   }
 
   const imgData = canvas.toDataURL('image/jpeg', 0.95);
